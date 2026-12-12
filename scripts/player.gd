@@ -8,7 +8,9 @@ const EYE: = 1.62
 const EJECT_PORTS: = {"pistol": Vector3(0.022, 0.052, -0.042), "smg": Vector3(0.028, 0.033, -0.062), 
 	"hk433": Vector3(0.028, 0.03, -0.067), 
 	"shotgun": Vector3(0.03, 0.037, -0.04)}
-const REGEN_LIMIT: = 0.5
+const REGEN_LIMIT: = 0.15
+const DAMAGE_MULT: = 3.0
+const BASE_HEALTH: = 50.0
 const SHELL_EJECT_DELAY: = 0.4
 
 const CUES: = {
@@ -26,8 +28,8 @@ const CUES: = {
 var game
 var camera: Camera3D
 var flashlight: SpotLight3D
-var health: = 100.0
-var max_health: = 100.0
+var health: = BASE_HEALTH
+var max_health: = BASE_HEALTH
 var points: = 500
 var perks: = {}
 var down: = false
@@ -282,7 +284,7 @@ func spend(n: int) -> bool:
 func hurt(amount: float, from: Vector3) -> void :
 	if down or god or _invuln > 0:
 		return
-	health -= amount
+	health -= amount * DAMAGE_MULT
 	_since_hurt = 0.0
 	_kick = 0.12 if randf() < 0.5 else -0.12
 	Sfx.play("hurt", -2.0, randf_range(0.9, 1.1))
@@ -290,8 +292,8 @@ func hurt(amount: float, from: Vector3) -> void :
 	if health <= 0:
 		if perks.has("wind"):
 			perks.clear()
-			max_health = 100.0
-			health = 100.0
+			max_health = BASE_HEALTH
+			health = BASE_HEALTH
 			_invuln = 3.0
 			game.explosion(global_position + Vector3(0, 0.5, 0), 4.5, Defs.zombie_health(game.round_num) * 0.6, false)
 			game.hud.banner("SECOND WIND", Color(0.4, 0.7, 1.0))
@@ -342,8 +344,8 @@ func _physics_process(delta: float) -> void :
 		camera.rotation.z = lerpf(camera.rotation.z, 1.0, delta * 3)
 		return
 	var recovers: = max_health * REGEN_LIMIT
-	if _since_hurt > 3.5 and health < recovers:
-		health = minf(recovers, health + delta * 55.0)
+	if _since_hurt > 8.0 and health < recovers:
+		health = minf(recovers, health + delta * 10.0)
 
 	var input: = Input.get_vector("left", "right", "forward", "back")
 	var wish: = Basis(Vector3.UP, yaw) * Vector3(input.x, 0, input.y)
